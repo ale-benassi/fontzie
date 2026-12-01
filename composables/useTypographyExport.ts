@@ -1,6 +1,6 @@
 import { computed, onUnmounted, ref, shallowRef, watch, type Ref } from "vue";
 import type { Fontzie } from "./useFontzie";
-import type { FontFamily } from "../core/schema";
+import type { FontFamily, Rule } from "../core/schema";
 import { familyFaces, type CustomFontMetadata } from "../storage/fonts";
 import { useCatalog } from "./useCatalog";
 import { exportCSS, fontSetupCSS } from "../core/css";
@@ -28,11 +28,12 @@ export function useTypographyExport(
         (exportScope.value !== "selected" || r.id === selectedId.value),
     ),
   );
-  const exportFamilies = computed(() =>
-    exportRules.value
-      .filter((r) => r.font?.provider === "custom")
-      .map((r) => r.font!.family),
-  );
+  function customFamilies(rules: Rule[]) {
+    return rules.flatMap(({ font }) =>
+      font?.provider === "custom" ? [font.family] : [],
+    );
+  }
+  const exportFamilies = computed(() => customFamilies(exportRules.value));
   const locations = shallowRef<PickLocations>(new Map());
   const locating = ref(false);
   watch(
@@ -82,11 +83,12 @@ export function useTypographyExport(
   const exportCode = computed(() => {
     if (!canExport.value) return "";
     const families = [...catalog.value, ...custom.value, ...local.value];
-    const faces = customFaceCSS(customFaces.value, exportFamilies.value);
+    const facesFor = (rules: Rule[]) =>
+      customFaceCSS(customFaces.value, customFamilies(rules));
     if (format.value === "prompt")
       return exportPrompt(
         exportRules.value,
-        fontSetupCSS(exportRules.value, families, faces),
+        fontSetupCSS(exportRules.value, families, facesFor(exportRules.value)),
         { url: url.value, title: title.value },
         locations.value,
       );
@@ -95,7 +97,7 @@ export function useTypographyExport(
       format.value,
       undefined,
       families,
-      faces,
+      facesFor,
     );
   });
   async function downloadFontAssets() {

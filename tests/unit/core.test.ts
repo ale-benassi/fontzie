@@ -154,6 +154,44 @@ describe("cascade and export", () => {
       "data-fontzie",
     );
   });
+  it.each(["css", "tailwind"] as const)(
+    "exports independent main page and iframe stylesheets for the same h1 selector in %s",
+    async (format) => {
+      const main = newRule("h1");
+      main.properties = { "font-size": "48px" };
+      const frame = newRule("h1");
+      frame.frameId = 3;
+      const frameLocation = "https://example.test/embedded.html";
+      frame.frameUrl =
+        "https://editor:private-password@example.test/embedded.html?invite=private-code#member-section";
+      frame.properties = { "font-size": "27px" };
+      const config = { ...emptyConfig(), rules: [frame, main] };
+      const output = exportCSS(config, format);
+
+      const mainHeading = "/* Main page stylesheet */";
+      const frameHeading = `/* Iframe stylesheet (${frameLocation}) */`;
+      expect(output).not.toMatch(
+        /editor:|private-password|private-code|member-section/,
+      );
+      const mainStart = output.indexOf(mainHeading);
+      const frameStart = output.indexOf(frameHeading);
+      expect(mainStart).toBeGreaterThanOrEqual(0);
+      expect(frameStart).toBeGreaterThan(mainStart);
+
+      for (const [section, size, otherSize] of [
+        [output.slice(mainStart, frameStart), "48px", "27px"],
+        [output.slice(frameStart), "27px", "48px"],
+      ] as const) {
+        let css = section;
+        if (format === "tailwind") {
+          const { compile } = await import("tailwindcss");
+          css = (await compile(section)).build([]);
+        }
+        expect(css).toContain(`h1 {\n  font-size: ${size};`);
+        expect(css).not.toContain(otherSize);
+      }
+    },
+  );
   it("exports valid units and Tailwind v4 theme tokens", () => {
     const r = newRule(".hero");
     r.font = { id: "google:inter", family: "Inter", provider: "google" };

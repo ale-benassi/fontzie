@@ -1,4 +1,5 @@
 import { googleCSSURL } from "./google";
+import { inspectableWebsite } from "./site-access";
 import { hasExactTargets, ruleQuery } from "./targets";
 import type { Config, Properties, Rule, FontFamily } from "./schema";
 export const quote = (s: string) =>
@@ -82,16 +83,12 @@ export function fontSetupCSS(
     .filter(Boolean)
     .join("\n\n");
 }
-export function exportCSS(
-  config: Config,
-  format: "css" | "tailwind" = "css",
-  selected?: string,
-  metadata: FontFamily[] = [],
-  customFaces = "",
+function documentCSS(
+  rules: Rule[],
+  format: "css" | "tailwind",
+  metadata: FontFamily[],
+  customFaces: string,
 ) {
-  const rules = config.rules.filter(
-    (r) => r.enabled && r.selector && (!selected || selected === r.id),
-  );
   let theme = "";
   if (format === "tailwind") {
     const families = [
@@ -137,4 +134,48 @@ export function exportCSS(
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+function iframeStylesheetLabel(rules: Rule[]) {
+  const page = inspectableWebsite(
+    rules.find((rule) => rule.frameUrl)?.frameUrl,
+  );
+  const location = page
+    ? (page.origin + page.pathname).replace(/\*\//g, "%2A/")
+    : "URL unavailable";
+  return `Iframe stylesheet (${location})`;
+}
+export function exportCSS(
+  config: Config,
+  format: "css" | "tailwind" = "css",
+  selected?: string,
+  metadata: FontFamily[] = [],
+  customFacesFor: (rules: Rule[]) => string = () => "",
+) {
+  const documents = new Map<number, Rule[]>([[0, []]]);
+  for (const rule of config.rules) {
+    if (!rule.enabled || !rule.selector || (selected && rule.id !== selected))
+      continue;
+    const rules = documents.get(rule.frameId);
+    if (rules) rules.push(rule);
+    else documents.set(rule.frameId, [rule]);
+  }
+  const sections: string[] = [];
+  const labels = new Set<string>();
+  for (const [frameId, rules] of documents) {
+    if (!rules.length && documents.size > 1) continue;
+    const css = documentCSS(rules, format, metadata, customFacesFor(rules));
+    if (documents.size === 1) return css;
+    const label =
+      frameId === 0 ? "Main page stylesheet" : iframeStylesheetLabel(rules);
+    labels.add(label);
+    sections.push(`/* ${label} */\n${css}`);
+  }
+  const guidance =
+    labels.size < sections.length
+      ? " Some iframe sections share a label. Confirm which iframe each one belongs to."
+      : "";
+  return [
+    `/* Apply each section in its own document’s stylesheet.${guidance} */`,
+    ...sections,
+  ].join("\n\n");
 }
