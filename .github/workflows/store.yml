@@ -64,7 +64,7 @@ jobs:
     permissions:
       actions: write
     steps:
-      - name: Restore scheduled checks after repository inactivity
+      - name: Start publication checks for the submitted tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -73,3 +73,4 @@ jobs:
           if [[ "$state" == disabled_inactivity ]]; then
             gh api --method PUT "$workflow/enable"
           fi
+          gh workflow run github-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f watch_tag="$GITHUB_REF_NAME"

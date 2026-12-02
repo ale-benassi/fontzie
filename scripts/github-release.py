@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen
@@ -121,6 +122,25 @@ def live_version(chrome):
     return update.attrib["version"]
 
 
+def wait_for_live(chrome, tag):
+    if not re.fullmatch("v" + VERSION, tag):
+        raise ValueError("Invalid release tag")
+    deadline = time.monotonic() + 2 * 60 * 60
+    while True:
+        try:
+            current = "v" + live_version(chrome)
+            print(f"Chrome serves {current}. Checking for {tag}.", flush=True)
+            if current == tag:
+                return
+        except (OSError, ValueError, ElementTree.ParseError) as error:
+            print(f"Could not read the Chrome update feed: {error}", flush=True)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            print(f"The two-hour watch for {tag} has ended. Scheduled checks will continue.")
+            return
+        time.sleep(min(5 * 60, remaining))
+
+
 def publish_live(chrome):
     drafts = {
         tag: release for tag, release in releases().items()
@@ -148,7 +168,9 @@ def publish_live(chrome):
 if __name__ == "__main__":
     if sys.argv[1:2] == ["prepare"] and len(sys.argv) == 4:
         prepare(*sys.argv[2:])
+    elif sys.argv[1:2] == ["wait-live"] and len(sys.argv) == 4:
+        wait_for_live(*sys.argv[2:])
     elif sys.argv[1:2] == ["publish-live"] and len(sys.argv) == 3:
         publish_live(sys.argv[2])
     else:
-        sys.exit("Expected prepare TAG COMMIT or publish-live CHROME_VERSION")
+        sys.exit("Expected prepare TAG COMMIT, wait-live CHROME_VERSION TAG, or publish-live CHROME_VERSION")

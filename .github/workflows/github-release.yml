@@ -3,12 +3,35 @@ on:
   schedule:
     - cron: "17,47 * * * *"
   workflow_dispatch:
+    inputs:
+      watch_tag:
+        description: Submitted version tag to watch for up to two hours
+        type: string
+        required: false
 permissions:
-  contents: write
-concurrency: fontzie-publish-github-release
+  contents: read
 jobs:
+  wait-for-chrome:
+    if: github.repository == 'ale-benassi/fontzie' && github.ref == 'refs/heads/main' && inputs.watch_tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Wait for Chrome to serve the submitted version
+        env:
+          WATCH_TAG: ${{ inputs.watch_tag }}
+        run: python3 scripts/github-release.py wait-live "$(google-chrome --product-version)" "$WATCH_TAG"
   publish:
-    if: github.repository == 'ale-benassi/fontzie' && github.ref == 'refs/heads/main'
+    needs: wait-for-chrome
+    # Scheduled and manual one-off checks skip the wait and can publish immediately.
+    if: >-
+      !cancelled() && github.repository == 'ale-benassi/fontzie' && github.ref == 'refs/heads/main' &&
+      (needs.wait-for-chrome.result == 'success' || needs.wait-for-chrome.result == 'skipped')
+    concurrency: fontzie-publish-github-release
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

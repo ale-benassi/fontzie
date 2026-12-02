@@ -147,7 +147,7 @@ Commit the version bump to `main`, then tag that commit with the matching versio
 
 To check which version is live or in review, run the [Chrome Web Store workflow](.github/workflows/store.yml) manually on `main`. GitHub authenticates using the repository variables `CWS_IDENTITY_PROVIDER` and `CWS_SERVICE_ACCOUNT` and a short-lived Google access token.
 
-The tag run also prepares a draft GitHub Release with the exact Store ZIP, its SHA-256 checksum and the store link. Retries reuse that ZIP. The [GitHub Release workflow](.github/workflows/github-release.yml) checks Chrome’s update service twice an hour and publishes the matching draft once Chrome serves that version. Pushing the version tag is the only release action.
+The tag run prepares a draft GitHub Release with the exact Store ZIP, its SHA-256 checksum and the store link. Retries reuse that ZIP. After submission, the [GitHub Release workflow](.github/workflows/github-release.yml) checks Chrome’s update service immediately and every five minutes for up to two hours. Once Chrome serves the version, the workflow verifies the tag, commit and ZIP checksum and publishes the matching draft. For longer reviews, a separate check is scheduled twice an hour. Pushing the version tag is the only release action.
 
 ## Project documents
 
