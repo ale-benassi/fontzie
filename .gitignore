@@ -7,6 +7,7 @@ tests/screenshots/
 tests/results/
 /output/
 /store-assets/video/raw/
+/store-assets/video/*.mp4
 /fontzie-logo.af
 /AGENTS.override.md
 /.impeccable/

@@ -13,9 +13,9 @@ const mark = (await readFile("public/branding/fontzie-mark.svg", "utf8"))
   });
 // Paint the outline first, then the original paths, so strokes never cover the
 // artwork. Stroke units follow the source paths' existing transforms.
-const outline = mark.replaceAll(
-  "fill:rgb(60,60,60);",
-  "fill:#f5f5f5;stroke:#f5f5f5;stroke-width:24;stroke-linejoin:round;",
+const outline = mark.replace(
+  /<path\b/g,
+  '<path stroke="#f5f5f5" stroke-width="24" stroke-linejoin="round"',
 );
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">${outline}${mark}</svg>\n`;
 await writeFile("public/icons/fontzie-mark-badge.svg", svg);

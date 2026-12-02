@@ -19,13 +19,6 @@ export default defineConfig({
   // Keep the installed unpacked extension's path (and therefore its identity).
   // Stop dev before building: both modes intentionally use the same directory.
   outDirTemplate: "{{browser}}-mv{{manifestVersion}}",
-  zip: {
-    exclude: [
-      "branding/fontzie-mark.svg",
-      "branding/fontzie-wordmark.svg",
-      "icons/fontzie-mark-badge.svg",
-    ],
-  },
   // WXT 0.21.4's installed types and runner use `disabled`, not `enabled`.
   webExt: { disabled: true },
   dev: {
@@ -39,6 +32,13 @@ export default defineConfig({
   vite: () => ({ plugins: [tailwindcss()] }),
   hooks: {
     "build:publicAssets": (wxt, files) => {
+      // Keep the source artwork in the repository and ship the generated icon PNGs.
+      const runtimeAssets = files.filter(
+        ({ relativeDest }) =>
+          !relativeDest.startsWith("branding/fontzie-") &&
+          relativeDest !== "icons/fontzie-mark-badge.svg",
+      );
+      files.splice(0, files.length, ...runtimeAssets);
       files.push({
         absoluteSrc: resolve(wxt.config.root, "LICENSE"),
         relativeDest: "licenses/Fontzie.txt",
