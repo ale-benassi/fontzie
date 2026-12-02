@@ -156,6 +156,7 @@ The tag run prepares a draft GitHub Release with the exact Store ZIP, its SHA-25
 - [Design](DESIGN.md)
 - [Architecture](docs/architecture.md)
 - [Privacy](docs/privacy.md)
+- [GitHub traffic history](docs/github-traffic.md)
 
 UI fonts use locally bundled Fontsource Inter and JetBrains Mono, without runtime font-provider requests. Their SIL Open Font License notices are packaged in `public/licenses/THIRD-PARTY.txt`. Run `npm run fonts:generate` after updating either font package to regenerate the embedded UI font stylesheet. Other dependencies and provider font licenses apply separately. No remote executable code is loaded.
 
