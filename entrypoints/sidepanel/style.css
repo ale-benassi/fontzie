@@ -351,15 +351,6 @@ main {
   > .ui-card:not(.connection)
   > .ui-card-body
   > .disclosure
-  > .disclosure-header
-  .disclosure-trigger:disabled {
-  opacity: 1;
-}
-.panel--disconnected
-  .card-stack
-  > .ui-card:not(.connection)
-  > .ui-card-body
-  > .disclosure
   > .disclosure-content
   > .disclosure-body,
 .panel--disconnected .editor-footer {
@@ -1772,12 +1763,6 @@ html:has(body.floating-editor) {
   --card-header-text: var(--text);
   background: var(--inactive-surface);
 }
-.disclosure[data-blocked] > .disclosure-header .disclosure-trigger:disabled,
-.disclosure[data-heading-disabled]
-  > .disclosure-header
-  .disclosure-trigger:disabled {
-  opacity: 1;
-}
 /* Include the Targets body's background and padding while keeping Cancel clear. */
 .panel:not(.panel--disconnected)
   #targets[data-heading-disabled]
@@ -1792,9 +1777,6 @@ html:has(body.floating-editor) {
 }
 .ui-card:has(> .ui-card-body > .disclosure[data-inactive]) {
   background: var(--inactive-surface);
-}
-.disclosure[data-inactive] > .disclosure-header .disclosure-trigger:disabled {
-  opacity: 1;
 }
 .disclosure[data-inactive][data-card="font-browser"] .disclosure-actions {
   display: none;
